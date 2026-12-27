@@ -5,7 +5,7 @@ import { useDispatch } from 'react-redux'
 import { Button } from '@/components/ui/button'
 import { login } from '../store/authSlice'
 import { useForm } from 'react-hook-form'
-import { api, getErrorMessage } from '@/lib/api'
+import { api, getErrorMessage, storeAccessToken, unwrap } from '@/lib/api'
 import { fetchCurrentUser } from '@/lib/auth'
 
 export function Auth({ mode }) {
@@ -27,19 +27,20 @@ export function Auth({ mode }) {
     try {
       if (signup) {
         await api.post('/auth/signup', {
-          username: values.username,
+          name: values.name,
           email: values.email,
           password: values.password,
         })
       }
 
-      await api.post('/auth/login', {
+      const loginResult = unwrap(await api.post('/auth/login', {
         email: values.email,
         password: values.password,
-      })
+      }))
+      storeAccessToken(loginResult?.token)
 
-      const user = await fetchCurrentUser()
-      if (!user) throw new Error('Sign-in succeeded, but no authenticated session cookie was received.')
+      const user = loginResult?.user || await fetchCurrentUser()
+      if (!user) throw new Error('Sign-in succeeded, but the authenticated user could not be loaded.')
 
       dispatch(login(user))
       navigate(redirectTo, { replace: true })
@@ -62,17 +63,17 @@ export function Auth({ mode }) {
         <form className="auth-form" onSubmit={handleSubmit(handleAuth)}>
           {
             signup &&
-            <label className="form-field"><span>Username</span>
+            <label className="form-field"><span>Name</span>
               <input
-                autoComplete="username"
-                {...register('username', { required: true, minLength: 2 })}
-                placeholder="How fans will know you" />
+                autoComplete="name"
+                {...register('name', { required: true, minLength: 2 })}
+                placeholder="Your name" />
             </label>
           }
           <label className="form-field"><span>{signup ? 'Email address' : 'Email'}</span>
             <input
-              type={signup ? 'email' : 'text'}
-              autoComplete={signup ? 'email' : 'username'}
+              type="email"
+              autoComplete="email"
               {...register('email', signup ? {
                 required: 'Email is required',
                 pattern: {

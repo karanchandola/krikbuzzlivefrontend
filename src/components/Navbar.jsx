@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { LogOut, UserRound } from 'lucide-react'
-import { api, getErrorMessage } from '../lib/api'
+import { api, clearAccessToken, getErrorMessage } from '../lib/api'
 import { logout } from '../store/authSlice'
 
 export function Navbar() {
@@ -16,6 +16,7 @@ export function Navbar() {
   async function signOut() {
     try {
       await api.post('/auth/logout')
+      clearAccessToken()
       dispatch(logout())
       navigate('/', { replace: true })
     } catch (error) {

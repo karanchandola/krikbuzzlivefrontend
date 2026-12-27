@@ -9,7 +9,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { login, logout } from './store/authSlice'
 import store from './store/store'
 import './App.css'
-import { authSessionExpiredEvent } from './lib/api'
+import { authSessionExpiredEvent, clearAccessToken } from './lib/api'
 import { fetchCurrentUser } from './lib/auth'
 
 function ProtectedRoute({ children }) {
@@ -42,7 +42,10 @@ function AppRoutes() {
   }, [themeMode])
 
   useEffect(() => {
-    const handleSessionExpired = () => dispatch(logout())
+    const handleSessionExpired = () => {
+      clearAccessToken()
+      dispatch(logout())
+    }
     window.addEventListener(authSessionExpiredEvent, handleSessionExpired)
     return () => window.removeEventListener(authSessionExpiredEvent, handleSessionExpired)
   }, [dispatch])

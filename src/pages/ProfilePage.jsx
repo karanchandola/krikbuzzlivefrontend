@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { ArrowUpRight, LogOut, Target, Trophy, UserRound } from 'lucide-react'
 import { Button } from '../components/ui/button'
-import { api, getErrorMessage } from '../lib/api'
+import { api, clearAccessToken, getErrorMessage } from '../lib/api'
 import { logout } from '../store/authSlice'
 
 export function ProfilePage() {
@@ -17,7 +17,8 @@ export function ProfilePage() {
     setPending(true)
     setError('')
     try {
-      await api.post('/users/logout')
+      await api.post('/auth/logout')
+      clearAccessToken()
       dispatch(logout())
       navigate('/', { replace: true })
     } catch (requestError) {

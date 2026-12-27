@@ -1,40 +1,44 @@
-# KrikBuzzLive frontend
+# KrikBuzz Live
 
-Mobile-first React app for live cricket scores, over predictions, commentary, chat, and fan leaderboards.
+KrikBuzz Live is a mobile-first cricket match centre. Fans can follow a live scorecard and ball-by-ball commentary, predict the next over, chat with other fans, check the leaderboard, and ask questions grounded in match data.
+
+This repository contains the **React/Vite frontend**. The API, database, simulator, WebSocket hub, and AI services run in a separate backend.
 
 ## Run locally
 
-```sh
+Requirements: Node.js and a backend listening on `127.0.0.1:8000`.
+
+```powershell
 npm install
+if (-not (Test-Path .env)) { Copy-Item .env.sample .env }
 npm run dev
 ```
 
-The Vite dev server proxies `/api` to `http://127.0.0.1:8000` and removes a backend cookie's `Domain` attribute for local development. It also proxies WebSocket requests from `/ws` to `ws://127.0.0.1:8000`. IPv4 loopback avoids a slow IPv6 `localhost` fallback when the backend listens on `0.0.0.0`. The API base defaults to `/api`, matching the backend mounts at `/api/auth` and `/api/matches`. The match center uses the same-origin `/ws?matchId=:matchId` endpoint by default. Set `VITE_WS_URL` only when connecting directly to another WebSocket endpoint (for example `ws://127.0.0.1:8000/ws`); the frontend adds the `matchId` query parameter. If the backend sets `CORS_ORIGIN`, make it exactly match the browser's frontend origin (usually `http://localhost:5173` in dev), because the WebSocket server checks that header itself. WebSocket ball and commentary events update the page directly; REST polling is used to recover match and ball updates when needed.
+Open `http://localhost:5173`. The Vite development proxy forwards `/api` and `/ws` to the local backend. Set `VITE_API_PROXY_TARGET` or `VITE_WS_PROXY_TARGET` in `.env` if those services use different addresses. `VITE_API_BASE_URL` defaults to `/api`.
+If `.env` already exists, preserve it and update only the values you need.
 
-Auth uses the browser-managed HTTP-only cookie; the frontend intentionally does not read it or copy it into an `Authorization` header. The Axios client sends credentialed requests and the login flow verifies the cookie by requesting the current user before marking Redux auth state as signed in. If the frontend calls a separately hosted API instead of the Vite proxy, the backend must allow the exact frontend origin with credentials and issue a cookie with compatible `SameSite`, `Secure`, and domain settings.
+For a directly hosted API, set `VITE_API_BASE_URL` to its API base URL and configure `VITE_WS_URL` to its WebSocket endpoint, for example `wss://example.test/ws`. The API must allow the frontend origin when cookie credentials are used.
 
-## Backend routes used
+See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for every browser/API route, data flow, configuration variable, and a source-tree guide.
 
-The match lobby and live score use:
+## Frontend capabilities
 
-- `GET /matches`
-- `GET /matches/:matchId`
-- `GET /matches/:matchId/balls`
+- Live match lobby and match centre with scoreboard, recent balls, and commentary.
+- WebSocket updates with sequence-based reconnect and REST catch-up.
+- Prediction, chat, leaderboard, AI question, and innings-summary panels.
+- Cookie-compatible authentication and bearer tokens returned by the API (kept in tab-scoped session storage).
+- Device wicket alerts, voice questions where browser speech recognition is available, and an installable PWA shell with cached public match scorecard data for offline viewing.
 
-Authentication uses cookie credentials:
+The backend owns score calculation, auth and role enforcement, prediction locking/scoring, chat rate limits/moderation, AI grounding, persistence, simulation, and WebSocket replay/fan-out.
 
-- `GET /auth/current-user`
-- `POST /auth/login` with `{ email, password }`
-- `POST /auth/signup` with `{ name, email, password }`
-- `POST /auth/refresh-token`
-- `POST /auth/logout`
+## Commands
 
-Match and ball data use `GET /matches`, `GET /matches/:matchId`, and `GET /matches/:matchId/balls?since=:seq`. Predictions use `GET /matches/:matchId/predictions`, `POST /matches/:matchId/predictions` with `{ innings, over, bucket }`, and the public `GET /matches/:matchId/leaderboard`. Chat history and send use `GET`/`POST /matches/:matchId/chat`; both require authentication, so the frontend does not request history for signed-out visitors.
+```sh
+npm run dev     # Start Vite
+npm test        # Run Vitest
+npm run lint    # Run ESLint
+npm run build   # Create the production bundle in dist/
+npm run preview # Preview the production bundle
+```
 
-The API client accepts either a direct response body or a body wrapped in a `data` property. The UI shows an error or empty state when data cannot be loaded; it does not substitute sample match data.
-
-## Scripts
-
-- `npm run dev` — start Vite
-- `npm run build` — create a production build
-- `npm run lint` — run ESLint
+The local ESLint run currently reports existing issues in `src/components/ui/toast.jsx`; the changed frontend files can be linted separately.

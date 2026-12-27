@@ -49,6 +49,7 @@ export function MatchCenter() {
   const [leaderboard, setLeaderboard] = useState([])
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
+  const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine)
   const [ballsLoading, setBallsLoading] = useState(true)
   const [panelErrors, setPanelErrors] = useState({})
   const [predictionError, setPredictionError] = useState('')
@@ -76,6 +77,17 @@ export function MatchCenter() {
     wicketAlertsEnabledRef.current = wicketAlertsEnabled
   }, [wicketAlertsEnabled])
 
+  useEffect(() => {
+    const markOffline = () => setIsOffline(true)
+    const markOnline = () => setIsOffline(false)
+    window.addEventListener('offline', markOffline)
+    window.addEventListener('online', markOnline)
+    return () => {
+      window.removeEventListener('offline', markOffline)
+      window.removeEventListener('online', markOnline)
+    }
+  }, [])
+
   const showToast = useCallback((message) => {
     setToast(message)
     window.clearTimeout(toastTimer.current)
@@ -84,7 +96,9 @@ export function MatchCenter() {
 
   const fetchMatch = useCallback(async () => {
     try {
-      const payload = unwrap(await api.get(`/matches/${matchId}`))
+      const response = await api.get(`/matches/${matchId}`)
+      setIsOffline(response.headers['x-offline-cache'] === 'hit')
+      const payload = unwrap(response)
       const nextMatch = payload?.match || payload
       const first = getTeam(nextMatch, 0)
       const second = getTeam(nextMatch, 1)
@@ -110,7 +124,9 @@ export function MatchCenter() {
   const fetchBalls = useCallback(async (since = lastBallSeq.current) => {
     try {
       const cursor = Number.isInteger(Number(since)) ? Math.max(0, Number(since)) : 0
-      const payload = unwrap(await api.get(`/matches/${matchId}/balls?since=${cursor}`))
+      const response = await api.get(`/matches/${matchId}/balls?since=${cursor}`)
+      if (response.headers['x-offline-cache'] === 'hit') setIsOffline(true)
+      const payload = unwrap(response)
       const updates = toList(payload, ['balls', 'deliveries', 'commentary'])
       setBalls((current) => mergeBallUpdates(current, updates))
       for (const ball of updates) {
@@ -494,6 +510,7 @@ export function MatchCenter() {
         )}
         {match && <PredictionCard match={match} saving={savingPrediction} locked={locked} onPredict={submitPrediction} error={predictionError} onLogin={loginToMatch} />}
       </div>
+      {isOffline && <div className="offline-warning page-shell" role="status">You’re offline. Showing the last scorecard saved on this device; live updates will resume when you reconnect.</div>}
       {panelErrors.websocket && <div className="websocket-warning page-shell" role="status">{panelErrors.websocket}</div>}
       {matchError && <div className="match-load-error page-shell"><div className="notice notice-error" role="alert">{matchError}</div><Button variant="outline" onClick={refreshLiveData}>Try again</Button></div>}
       {!match && !matchError && <div className="match-loading page-shell">Match details are not available yet.</div>}
