@@ -27,7 +27,7 @@ export function Auth({ mode }) {
     try {
       if (signup) {
         await api.post('/auth/signup', {
-          username: values.name,
+          username: values.username,
           email: values.email,
           password: values.password,
         })
