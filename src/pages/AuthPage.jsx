@@ -63,11 +63,11 @@ export function Auth({ mode }) {
         <form className="auth-form" onSubmit={handleSubmit(handleAuth)}>
           {
             signup &&
-            <label className="form-field"><span>Name</span>
+            <label className="form-field"><span>username</span>
               <input
                 autoComplete="name"
-                {...register('name', { required: true, minLength: 2 })}
-                placeholder="Your name" />
+                {...register('username', { required: true, minLength: 2 })}
+                placeholder="From what do you want to be called?" />
             </label>
           }
           <label className="form-field"><span>{signup ? 'Email address' : 'Email'}</span>
