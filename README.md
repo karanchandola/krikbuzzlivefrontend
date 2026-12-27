@@ -22,6 +22,7 @@ If `.env` already exists, preserve it and update only the values you need.
 For a directly hosted API, set `VITE_API_BASE_URL` to its API base URL and configure `VITE_WS_URL` to its WebSocket endpoint, for example `wss://example.test/ws`. The API must allow the frontend origin when cookie credentials are used.
 
 See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for every browser/API route, data flow, configuration variable, and a source-tree guide.
+To view backend of this project visit (https://github.com/karanchandola/krikbuzzlive)
 
 ## Frontend capabilities
 
