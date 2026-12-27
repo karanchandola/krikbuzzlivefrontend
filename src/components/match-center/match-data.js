@@ -37,6 +37,73 @@ export function mergeChatMessages(...groups) {
   return messages.slice(-150)
 }
 
+export function chatMessagesFromSocketEvent(message) {
+  const type = String(message?.type || message?.event || '').toLowerCase().replace(/[-_\s]/g, '')
+  const data = message?.data || message
+
+  if (type === 'chatbatch') {
+    return Array.isArray(data.messages) ? data.messages : []
+  }
+  return type.includes('chat') ? [data] : null
+}
+
+export function mergeBallUpdates(...groups) {
+  const balls = []
+  const indexById = new Map()
+
+  for (const ball of groups.flat()) {
+    const id = ball?.seq ?? ball?._id ?? ball?.id
+    if (id == null) {
+      balls.push(ball)
+      continue
+    }
+
+    const key = String(id)
+    const existingIndex = indexById.get(key)
+    if (existingIndex === undefined) {
+      indexById.set(key, balls.length)
+      balls.push(ball)
+    } else {
+      balls[existingIndex] = { ...balls[existingIndex], ...ball }
+    }
+  }
+
+  return balls
+    .sort((left, right) => Number(left?.seq ?? 0) - Number(right?.seq ?? 0))
+    .slice(-150)
+}
+
+export function applyBallScore(match, ball) {
+  if (!match || !ball?.score || !Array.isArray(match.innings)) return match
+
+  const innings = match.innings.map((item) => Number(item.number) === Number(ball.innings)
+    ? {
+        ...item,
+        runs: ball.score.runs ?? item.runs,
+        wickets: ball.score.wickets ?? item.wickets,
+        legalBalls: ball.score.legalBalls ?? item.legalBalls,
+      }
+    : item)
+
+  return {
+    ...match,
+    lastSeq: Math.max(Number(match.lastSeq) || 0, Number(ball.seq) || 0),
+    innings,
+  }
+}
+
+export function updateBallCommentary(balls, update) {
+  const id = update?.ballId ?? update?._id ?? update?.id
+  const seq = update?.seq
+  return balls.map((ball) => {
+    const matchesId = id != null && String(ball?._id ?? ball?.id) === String(id)
+    const matchesSeq = seq != null && Number(ball?.seq) === Number(seq)
+    return matchesId || matchesSeq
+      ? { ...ball, commentary: update.commentary ?? ball.commentary }
+      : ball
+  })
+}
+
 export function chatAuthorName(message, currentUserId) {
   const author = message?.user
   const authorId = typeof author === 'string'
@@ -47,7 +114,7 @@ export function chatAuthorName(message, currentUserId) {
     return 'You'
   }
 
-  const name = message?.userName
+  const name = message?.username
     || message?.username
     || message?.displayName
     || (typeof author === 'object' && author !== null
@@ -105,6 +172,38 @@ export function recentBalls(balls, limit = 6) {
       return Date.parse(left?.createdAt || left?.time || '') - Date.parse(right?.createdAt || right?.time || '')
     })
     .slice(-limit)
+}
+
+export function sortCommentaryNewestFirst(balls) {
+  return [...balls].sort((left, right) => {
+    const leftSequence = Number(left?.seq)
+    const rightSequence = Number(right?.seq)
+    if (Number.isFinite(leftSequence) && Number.isFinite(rightSequence)) {
+      return rightSequence - leftSequence
+    }
+
+    const leftOver = Number(left?.over)
+    const rightOver = Number(right?.over)
+    if (Number.isFinite(leftOver) && Number.isFinite(rightOver) && leftOver !== rightOver) {
+      return rightOver - leftOver
+    }
+
+    const leftBall = Number(left?.ballInOver ?? left?.ballNumber ?? left?.ball)
+    const rightBall = Number(right?.ballInOver ?? right?.ballNumber ?? right?.ball)
+    if (Number.isFinite(leftBall) && Number.isFinite(rightBall) && leftBall !== rightBall) {
+      return rightBall - leftBall
+    }
+
+    return Date.parse(right?.createdAt || right?.time || '') - Date.parse(left?.createdAt || left?.time || '')
+  })
+}
+
+export function ballPosition(ball) {
+  const over = ball?.over
+  const ballInOver = ball?.ballInOver ?? ball?.ballNumber ?? ball?.ball
+  if (over == null) return null
+  if (ballInOver == null) return `Over ${over}`
+  return `${over}.${ballInOver}`
 }
 
 export function displayScore(team, innings) {

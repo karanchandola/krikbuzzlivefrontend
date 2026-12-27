@@ -6,9 +6,35 @@ import { Button } from '../components/ui/button'
 import { ChatPanel, CommentaryPanel, LeaderboardPanel, PicksPanel, TabButton, WorkspaceHeading } from '../components/match-center/MatchPanels'
 import { PredictionCard } from '../components/match-center/PredictionCard'
 import { Scoreboard } from '../components/match-center/Scoreboard'
-import { displayScore, getTeam, mergeChatMessages, mobileTabs, overNumber, predictionForOver, toList } from '../components/match-center/match-data'
+import { MatchInsights } from '../components/match-center/MatchInsights'
+import {
+  applyBallScore,
+  chatMessagesFromSocketEvent,
+  displayScore,
+  getCurrentInnings,
+  getTeam,
+  mergeBallUpdates,
+  mergeChatMessages,
+  mobileTabs,
+  overNumber,
+  predictionForOver,
+  toList,
+  updateBallCommentary,
+} from '../components/match-center/match-data'
 import { api, getErrorMessage, unwrap } from '../lib/api'
-import { createMatchWebSocketUrl } from '../lib/websocket'
+import { createMatchWebSocketUrl, reconnectDelay } from '../lib/websocket'
+
+const WICKET_ALERT_PREFERENCE = 'krikbuzz:wicket-alerts-enabled'
+
+function readWicketAlertPreference() {
+  if (typeof window === 'undefined' || typeof Notification === 'undefined') return false
+  try {
+    return window.localStorage.getItem(WICKET_ALERT_PREFERENCE) === 'true'
+      && Notification.permission === 'granted'
+  } catch {
+    return false
+  }
+}
 
 export function MatchCenter() {
   const { matchId } = useParams()
@@ -35,7 +61,26 @@ export function MatchCenter() {
   const [rightTab, setRightTab] = useState('chat')
   const [scorePulse, setScorePulse] = useState('')
   const [toast, setToast] = useState('')
+  const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(readWicketAlertPreference)
+  const [liveFeedReadyFor, setLiveFeedReadyFor] = useState(null)
+  const [asking, setAsking] = useState(false)
+  const [askAnswer, setAskAnswer] = useState('')
+  const [askError, setAskError] = useState('')
   const previousScore = useRef('')
+  const lastBallSeq = useRef(0)
+  const socketConnected = useRef(false)
+  const wicketAlertsEnabledRef = useRef(wicketAlertsEnabled)
+  const toastTimer = useRef(null)
+
+  useEffect(() => {
+    wicketAlertsEnabledRef.current = wicketAlertsEnabled
+  }, [wicketAlertsEnabled])
+
+  const showToast = useCallback((message) => {
+    setToast(message)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(''), 2600)
+  }, [])
 
   const fetchMatch = useCallback(async () => {
     try {
@@ -53,17 +98,24 @@ export function MatchCenter() {
       previousScore.current = signature
       setMatch(nextMatch)
       setPanelErrors((current) => ({ ...current, match: '' }))
+      return nextMatch
     } catch (error) {
       setPanelErrors((current) => ({ ...current, match: getErrorMessage(error, 'Could not load this match.') }))
+      return null
     } finally {
       setLoading(false)
     }
   }, [matchId])
 
-  const fetchBalls = useCallback(async () => {
+  const fetchBalls = useCallback(async (since = lastBallSeq.current) => {
     try {
-      const payload = unwrap(await api.get(`/matches/${matchId}/balls`))
-      setBalls(toList(payload, ['balls', 'deliveries', 'commentary']))
+      const cursor = Number.isInteger(Number(since)) ? Math.max(0, Number(since)) : 0
+      const payload = unwrap(await api.get(`/matches/${matchId}/balls?since=${cursor}`))
+      const updates = toList(payload, ['balls', 'deliveries', 'commentary'])
+      setBalls((current) => mergeBallUpdates(current, updates))
+      for (const ball of updates) {
+        lastBallSeq.current = Math.max(lastBallSeq.current, Number(ball.seq) || 0)
+      }
       setPanelErrors((current) => ({ ...current, balls: '' }))
     } catch (error) {
       setPanelErrors((current) => ({ ...current, balls: getErrorMessage(error, 'Ball-by-ball updates are unavailable.') }))
@@ -73,26 +125,35 @@ export function MatchCenter() {
   }, [matchId])
 
   const fetchPanel = useCallback(async (key, path, keys) => {
-    if (!isAuthenticated && key === 'picks') return
+    if (!isAuthenticated && ['picks', 'chat'].includes(key)) {
+      setPanelErrors((current) => ({ ...current, [key]: '' }))
+      return
+    }
 
     try {
       const payload = unwrap(await api.get(path))
       const rows = toList(payload, keys)
-      if (key === 'picks') setPicks(rows)
+      if (key === 'picks') {
+        setPicks(rows)
+        setPanelErrors((current) => ({ ...current, picks: '' }))
+      }
       if (key === 'leaderboard') setLeaderboard(rows)
       if (key === 'chat') setMessages((current) => mergeChatMessages(rows, current))
       setPanelErrors((current) => ({ ...current, [key]: '' }))
     } catch (error) {
-      const message = key === 'chat' && error?.response?.status === 404
-        ? 'Chat history route not found: GET /matches/:matchId/chat. Check the backend chat route and mount path.'
+      if (key === 'picks') {
+        setPanelErrors((current) => ({ ...current, picks: getErrorMessage(error, 'Could not load your predictions.') }))
+      }
+      const message = key === 'chat' && error?.response?.status === 429
+        ? 'You\'re sending messages too quickly. Please wait a moment before trying again.'
         : getErrorMessage(error, `Could not load ${key}.`)
       setPanelErrors((current) => ({ ...current, [key]: message }))
     }
   }, [isAuthenticated])
 
   const refreshPredictionPanels = useCallback(() => {
-    fetchPanel('leaderboard', `/predictions/${matchId}/leaderboard`, ['leaderboard', 'entries', 'users'])
-    fetchPanel('picks', `/predictions/${matchId}/my-predictions`, ['predictions', 'picks'])
+    fetchPanel('leaderboard', `/matches/${matchId}/leaderboard`, ['leaderboard', 'entries', 'users'])
+    fetchPanel('picks', `/matches/${matchId}/predictions`, ['predictions', 'picks'])
   }, [fetchPanel, matchId])
 
   const refreshLiveData = useCallback(() => {
@@ -103,75 +164,231 @@ export function MatchCenter() {
   useEffect(() => {
     setLoading(true)
     setBallsLoading(true)
+    setLiveFeedReadyFor(null)
     previousScore.current = ''
     setMatch(null)
+    setAskAnswer('')
+    setAskError('')
     setBalls([])
     setPicks([])
     setLeaderboard([])
     setMessages([])
-    refreshLiveData()
+    lastBallSeq.current = 0
+    let active = true
+    const loadInitialBallWindow = async () => {
+      const initialMatch = await fetchMatch()
+      if (!active) return
+      const lastSeq = Number(initialMatch?.lastSeq) || 0
+      const cursor = Math.max(0, lastSeq - 150)
+      lastBallSeq.current = cursor
+      await fetchBalls(cursor)
+      if (active) setLiveFeedReadyFor(matchId)
+    }
+    loadInitialBallWindow()
     refreshPredictionPanels()
-    fetchPanel('chat', `/chat/${matchId}?limit=150`, ['messages', 'chat'])
+    fetchPanel('chat', `/matches/${matchId}/chat?limit=150`, ['messages', 'chat'])
 
-    const poll = window.setInterval(refreshLiveData, 10000)
-    return () => window.clearInterval(poll)
-  }, [matchId, refreshLiveData, refreshPredictionPanels, fetchPanel])
+    const poll = window.setInterval(() => {
+      if (!socketConnected.current) refreshLiveData()
+    }, 10000)
+    return () => {
+      active = false
+      window.clearInterval(poll)
+    }
+  }, [matchId, fetchMatch, fetchBalls, refreshLiveData, refreshPredictionPanels, fetchPanel])
 
   useEffect(() => {
+    if (liveFeedReadyFor !== matchId) return undefined
+
+    let disposed = false
     let socket
-    try {
-      socket = new WebSocket(createMatchWebSocketUrl(matchId, import.meta.env.VITE_WS_URL))
+    let reconnectTimer
+    let attempt = 0
+
+    function scheduleReconnect() {
+      if (disposed) return
+      socketConnected.current = false
+      const delay = reconnectDelay(attempt)
+      attempt += 1
+      setPanelErrors((current) => ({
+        ...current,
+        websocket: `Live connection lost; reconnecting in ${Math.ceil(delay / 1000)}s.`,
+      }))
+      reconnectTimer = window.setTimeout(connect, delay)
+    }
+
+    function connect() {
+      if (disposed) return
+      try {
+        socket = new WebSocket(createMatchWebSocketUrl(
+          matchId,
+          import.meta.env.VITE_WS_URL,
+          window.location,
+          lastBallSeq.current,
+        ))
+      } catch (error) {
+        setPanelErrors((current) => ({
+          ...current,
+          websocket: getErrorMessage(error, 'Live connection could not be opened; retrying.'),
+        }))
+        scheduleReconnect()
+        return
+      }
+
       socket.onopen = () => {
+        if (disposed) {
+          socket.close(1000, 'Match page left')
+          return
+        }
+        socketConnected.current = true
+        attempt = 0
         setPanelErrors((current) => ({ ...current, websocket: '' }))
       }
       socket.onerror = () => {
-        setPanelErrors((current) => ({
-          ...current,
-          websocket: 'Live connection failed; scores will keep refreshing every 10 seconds.',
-        }))
+        socketConnected.current = false
       }
       socket.onclose = (event) => {
-        if (event.code !== 1000) {
-          setPanelErrors((current) => ({
-            ...current,
-            websocket: event.reason || `Live connection closed (${event.code}); scores will keep refreshing.`,
-          }))
+        socketConnected.current = false
+        if (!disposed) {
+          const reason = event.reason || `Live connection closed (${event.code}).`
+          setPanelErrors((current) => ({ ...current, websocket: `${reason} Reconnecting…` }))
+          scheduleReconnect()
         }
       }
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data)
           const type = String(message.type || message.event || '').toLowerCase()
+          const normalizedType = type.replace(/[-_\s]/g, '')
+          const data = message.data || message
+          const chatMessages = chatMessagesFromSocketEvent(message)
 
-          if (type.includes('chat')) {
-            setMessages((current) => mergeChatMessages(current, [message.data || message]))
+          if (chatMessages !== null) {
+            setMessages((current) => mergeChatMessages(current, chatMessages))
+          } else if (normalizedType === 'ballcommentary') {
+            setBalls((current) => updateBallCommentary(current, data))
+          } else if (normalizedType === 'ball') {
+            setBalls((current) => mergeBallUpdates(current, [data]))
+            lastBallSeq.current = Math.max(lastBallSeq.current, Number(data.seq) || 0)
+            setMatch((current) => applyBallScore(current, data))
+
+            const wicket = data.wicket || data.isWicket
+            const batter = data.wicket?.playerOut?.name || data.batter?.name || 'A batter'
+            const runs = Number(data.runs?.batter ?? data.runs?.total ?? data.totalRuns)
+            const moment = wicket
+              ? `${batter} is out!`
+              : runs === 6 ? 'SIX! Into the stands.'
+                : runs === 4 ? 'FOUR! That raced away.'
+                  : ''
+            if (moment) showToast(moment)
+
+            if (
+              wicket
+              && wicketAlertsEnabledRef.current
+              && typeof Notification !== 'undefined'
+              && Notification.permission === 'granted'
+              && document.visibilityState === 'hidden'
+            ) {
+              try {
+                const notification = new Notification(`Wicket! ${match?.title || 'KrikBuzz Live'}`, {
+                  body: moment,
+                  icon: '/favicon.svg',
+                  tag: `wicket-${matchId}-${data.seq ?? Date.now()}`,
+                })
+                notification.onclick = () => {
+                  window.focus()
+                  notification.close()
+                }
+              } catch (error) {
+                console.error('Could not display wicket notification:', error)
+                showToast('Wicket! Browser notifications are unavailable in this context.')
+              }
+            }
+          } else if (normalizedType === 'inningssummary') {
+            setMatch((current) => current ? {
+              ...current,
+              summaries: [
+                ...(current.summaries || []).filter((item) => item.cycle !== data.cycle || item.innings !== data.innings),
+                data,
+              ],
+            } : current)
+          } else if (['overscored', 'inningsend', 'matchend'].some((eventType) => normalizedType.includes(eventType))) {
+            fetchMatch()
+            refreshPredictionPanels()
           } else {
             refreshLiveData()
-            const normalizedType = type.replace(/[-_\s]/g, '')
-            if (['overscored', 'inningsend', 'matchend'].some((eventType) => normalizedType.includes(eventType))) {
-              refreshPredictionPanels()
-            }
-            const text = type.includes('wicket') ? 'WICKET! What a moment.' : type.includes('six') ? 'SIX! Into the stands.' : type.includes('four') ? 'FOUR! That raced away.' : ''
-            if (text) {
-              setToast(text)
-              window.setTimeout(() => setToast(''), 2600)
-            }
           }
         } catch {
           setPanelErrors((current) => ({ ...current, websocket: 'Received an unreadable live update.' }))
         }
       }
-    } catch (error) {
-      setPanelErrors((current) => ({
-        ...current,
-        websocket: getErrorMessage(error, 'Live connection could not be opened; using periodic updates.'),
-      }))
     }
 
-    return () => socket?.close(1000, 'Match page left')
-  }, [matchId, refreshLiveData, refreshPredictionPanels])
+    connect()
+    return () => {
+      disposed = true
+      window.clearTimeout(reconnectTimer)
+      socketConnected.current = false
+      socket?.close(1000, 'Match page left')
+    }
+  }, [liveFeedReadyFor, matchId, fetchMatch, refreshLiveData, refreshPredictionPanels, showToast, match?.title])
+
+  async function toggleWicketAlerts() {
+    if (wicketAlertsEnabled) {
+      wicketAlertsEnabledRef.current = false
+      setWicketAlertsEnabled(false)
+      try {
+        window.localStorage.setItem(WICKET_ALERT_PREFERENCE, 'false')
+      } catch (error) {
+        console.error('Could not save wicket alert preference:', error)
+      }
+      showToast('Wicket alerts turned off.')
+      return
+    }
+
+    if (typeof Notification === 'undefined') {
+      showToast('This browser does not support wicket notifications.')
+      return
+    }
+
+    let permission
+    try {
+      permission = Notification.permission === 'default'
+        ? await Notification.requestPermission()
+        : Notification.permission
+    } catch (error) {
+      console.error('Could not request notification permission:', error)
+      showToast('Could not request browser notification permission.')
+      return
+    }
+
+    if (permission !== 'granted') {
+      showToast(permission === 'denied'
+        ? 'Allow notifications for this site in your browser settings.'
+        : 'Wicket alerts were not enabled.')
+      return
+    }
+
+    wicketAlertsEnabledRef.current = true
+    setWicketAlertsEnabled(true)
+    try {
+      window.localStorage.setItem(WICKET_ALERT_PREFERENCE, 'true')
+    } catch (error) {
+      console.error('Could not save wicket alert preference:', error)
+    }
+    showToast('Wicket alerts enabled on this device while the match is open.')
+  }
 
   const currentOver = overNumber(match)
+  useEffect(() => {
+    const savedPrediction = picks.find((pick) => {
+      const predictionOver = pick.overNumber ?? pick.over ?? pick.prediction?.overNumber ?? pick.prediction?.over
+      return predictionOver != null && Number(predictionOver) === Number(currentOver)
+    })
+
+    if (savedPrediction) setLockedPrediction(savedPrediction)
+  }, [picks, currentOver])
+
   const locked = useMemo(
     () => predictionForOver(lockedPrediction, currentOver) || predictionForOver(match?.myPrediction, currentOver),
     [lockedPrediction, match, currentOver],
@@ -185,8 +402,9 @@ export function MatchCenter() {
     setSavingPrediction(true)
     try {
       const submittedOver = overNumber(match)
-      const payload = unwrap(await api.post('/predictions', {
-        matchId,
+      const innings = getCurrentInnings(match)
+      const payload = unwrap(await api.post(`/matches/${matchId}/predictions`, {
+        innings: innings.number,
         over: submittedOver,
         bucket,
       }))
@@ -200,7 +418,23 @@ export function MatchCenter() {
       setToast(`Call locked: ${bucket} runs`)
       window.setTimeout(() => setToast(''), 2600)
     } catch (error) {
-      setPredictionError(getErrorMessage(error, 'Your call could not be saved. Please try again.'))
+      if (error?.response?.status === 409) {
+        const existing = error.response.data?.prediction
+          || error.response.data?.data?.prediction
+          || error.response.data?.existingPrediction
+        if (existing) {
+          const prediction = {
+            ...existing,
+            over: existing.over ?? existing.overNumber ?? overNumber(match),
+          }
+          setLockedPrediction(prediction)
+          setPicks((current) => [prediction, ...current])
+        }
+        refreshPredictionPanels()
+        setPredictionError('You already submitted a prediction for this over.')
+      } else {
+        setPredictionError(getErrorMessage(error, 'Your call could not be saved. Please try again.'))
+      }
     } finally {
       setSavingPrediction(false)
     }
@@ -212,16 +446,30 @@ export function MatchCenter() {
     setChatError('')
     setSendingChat(true)
     try {
-      const payload = unwrap(await api.post(`/chat/${matchId}`, { text }))
+      const payload = unwrap(await api.post(`/matches/${matchId}/chat`, { text }))
       const sent = payload?.message || payload || { message: text, userName: 'You', createdAt: new Date().toISOString() }
       setMessages((current) => mergeChatMessages(current, [sent]))
     } catch (error) {
-      const message = error?.response?.status === 404
-        ? `Chat send route not found: POST /chat/:matchId. Check the backend chat route and mount path. {error: ${error.message}}`
+      const message = error?.response?.status === 429
+        ? `You're sending messages too quickly. Please wait a moment before trying again.`
         : getErrorMessage(error, 'Your message could not be sent.')
       setChatError(message)
     } finally {
       setSendingChat(false)
+    }
+  }
+
+  async function askMatch(question) {
+    setAsking(true)
+    setAskError('')
+    setAskAnswer('')
+    try {
+      const payload = unwrap(await api.post(`/matches/${matchId}/ask`, { question }))
+      setAskAnswer(payload?.answer || 'I can’t answer that from the match data I have.')
+    } catch (error) {
+      setAskError(getErrorMessage(error, 'The match assistant is unavailable right now.'))
+    } finally {
+      setAsking(false)
     }
   }
 
@@ -235,7 +483,15 @@ export function MatchCenter() {
   return (
     <div className="match-page">
       <div className="match-sticky-zone">
-        {match && <Scoreboard match={match} balls={balls} pulseKey={scorePulse} />}
+        {match && (
+          <Scoreboard
+            match={match}
+            balls={balls}
+            pulseKey={scorePulse}
+            wicketAlertsEnabled={wicketAlertsEnabled}
+            onToggleWicketAlerts={toggleWicketAlerts}
+          />
+        )}
         {match && <PredictionCard match={match} saving={savingPrediction} locked={locked} onPredict={submitPrediction} error={predictionError} onLogin={loginToMatch} />}
       </div>
       {panelErrors.websocket && <div className="websocket-warning page-shell" role="status">{panelErrors.websocket}</div>}
@@ -290,6 +546,7 @@ export function MatchCenter() {
               {mobileTab === 'picks' && (isAuthenticated ? <PicksPanel picks={picks} loading={false} error={panelErrors.picks} /> : <div className="guest-panel-prompt"><LockKeyhole size={14} /> <Link to="/login" state={{ from: location.pathname }}>Sign in to see your picks</Link></div>)}
             </section>
           </div>
+          <MatchInsights summaries={match.summaries} onAsk={askMatch} asking={asking} answer={askAnswer} error={askError} />
         </>
       )}
       <footer className="match-footer"><span>KrikBuzzLive <i /> LIVE</span><span>Good cricket. Better company.</span></footer>

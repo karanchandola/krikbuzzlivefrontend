@@ -1,4 +1,4 @@
-export function createMatchWebSocketUrl(matchId, configuredUrl, pageLocation = window.location) {
+export function createMatchWebSocketUrl(matchId, configuredUrl, pageLocation = window.location, since) {
   const defaultProtocol = pageLocation.protocol === 'https:' ? 'wss:' : 'ws:'
   const defaultUrl = `${defaultProtocol}//${pageLocation.host}/ws`
   const endpoint = String(configuredUrl || defaultUrl).trim()
@@ -28,5 +28,10 @@ export function createMatchWebSocketUrl(matchId, configuredUrl, pageLocation = w
   if (url.pathname === '/' || !url.pathname) url.pathname = '/ws'
 
   url.searchParams.set('matchId', matchId)
+  if (Number.isInteger(since) && since >= 0) url.searchParams.set('since', String(since))
   return url.toString()
+}
+
+export function reconnectDelay(attempt) {
+  return Math.min(1000 * (2 ** Math.max(0, attempt)), 15000)
 }

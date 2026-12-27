@@ -1,11 +1,11 @@
 import axios from 'axios'
 
-const refreshTokenPath = '/users/refresh-token'
+const refreshTokenPath = '/auth/refresh-token'
 export const authSessionExpiredEvent = 'auth:session-expired'
 let refreshPromise
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   withCredentials: true,
 })
 
@@ -21,7 +21,7 @@ api.interceptors.response.use(
     const status = error?.response?.status
     const errorCode = error?.response?.data?.code
     const requestPath = String(request?.url || '').split('?')[0]
-    const isAuthEntryRequest = ['/users/login', '/users/signup', refreshTokenPath]
+    const isAuthEntryRequest = ['/auth/login', '/auth/signup', refreshTokenPath]
       .some((path) => requestPath.endsWith(path))
 
     if (

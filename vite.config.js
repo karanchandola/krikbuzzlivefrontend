@@ -8,12 +8,12 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'https://krikbuzzlive-28g0.onrender.com',
         changeOrigin: true,
         cookieDomainRewrite: '',
       },
       '/ws': {
-        target: 'ws://localhost:8000',
+        target: 'ws://127.0.0.1:8000',
         changeOrigin: true,
         ws: true,
       },

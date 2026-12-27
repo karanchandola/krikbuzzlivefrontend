@@ -15,7 +15,7 @@ export function Navbar() {
 
   async function signOut() {
     try {
-      await api.post('/users/logout')
+      await api.post('/auth/logout')
       dispatch(logout())
       navigate('/', { replace: true })
     } catch (error) {

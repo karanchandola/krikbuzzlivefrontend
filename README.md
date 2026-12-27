@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-The Vite dev server proxies `/api` to `http://localhost:8000` and removes a backend cookie's `Domain` attribute for local development. It also proxies WebSocket requests from `/ws` to `ws://localhost:8000`. Set `VITE_API_BASE_URL` to override the default `/api/v1` API base. The match center uses the same-origin `/ws?matchId=:matchId` endpoint by default. Set `VITE_WS_URL` only when connecting directly to another WebSocket endpoint (for example `ws://localhost:8000/ws`); the frontend adds the `matchId` query parameter. If the backend sets `CORS_ORIGIN`, make it exactly match the browser's frontend origin (usually `http://localhost:5173` in dev), because the WebSocket server checks that header itself. If the socket is disconnected, match data continues to refresh every 10 seconds.
+The Vite dev server proxies `/api` to `http://127.0.0.1:8000` and removes a backend cookie's `Domain` attribute for local development. It also proxies WebSocket requests from `/ws` to `ws://127.0.0.1:8000`. IPv4 loopback avoids a slow IPv6 `localhost` fallback when the backend listens on `0.0.0.0`. The API base defaults to `/api`, matching the backend mounts at `/api/auth` and `/api/matches`. The match center uses the same-origin `/ws?matchId=:matchId` endpoint by default. Set `VITE_WS_URL` only when connecting directly to another WebSocket endpoint (for example `ws://127.0.0.1:8000/ws`); the frontend adds the `matchId` query parameter. If the backend sets `CORS_ORIGIN`, make it exactly match the browser's frontend origin (usually `http://localhost:5173` in dev), because the WebSocket server checks that header itself. WebSocket ball and commentary events update the page directly; REST polling is used to recover match and ball updates when needed.
 
 Auth uses the browser-managed HTTP-only cookie; the frontend intentionally does not read it or copy it into an `Authorization` header. The Axios client sends credentialed requests and the login flow verifies the cookie by requesting the current user before marking Redux auth state as signed in. If the frontend calls a separately hosted API instead of the Vite proxy, the backend must allow the exact frontend origin with credentials and issue a cookie with compatible `SameSite`, `Secure`, and domain settings.
 
@@ -23,12 +23,13 @@ The match lobby and live score use:
 
 Authentication uses cookie credentials:
 
-- `GET /users/current-user`
-- `POST /users/login` with `{ email | userName, password }`
-- `POST /users/signup` with `{ username, email, password }`
-- `POST /users/logout`
+- `GET /auth/current-user`
+- `POST /auth/login` with `{ email, password }`
+- `POST /auth/signup` with `{ name, email, password }`
+- `POST /auth/refresh-token`
+- `POST /auth/logout`
 
-Predictions use `POST /predictions` with `{ matchId, overNumber, bucket }`. The frontend also requests `GET /predictions?matchId=:matchId`, `GET /matches/:matchId/leaderboard`, and `GET /matches/:matchId/chat?limit=150`, and sends chat messages to `POST /matches/:matchId/chat`. Confirm these routes and response field names against your backend; they are centralized in the page/API modules and may need mapping if your server uses different contracts.
+Match and ball data use `GET /matches`, `GET /matches/:matchId`, and `GET /matches/:matchId/balls?since=:seq`. Predictions use `GET /matches/:matchId/predictions`, `POST /matches/:matchId/predictions` with `{ innings, over, bucket }`, and the public `GET /matches/:matchId/leaderboard`. Chat history and send use `GET`/`POST /matches/:matchId/chat`; both require authentication, so the frontend does not request history for signed-out visitors.
 
 The API client accepts either a direct response body or a body wrapped in a `data` property. The UI shows an error or empty state when data cannot be loaded; it does not substitute sample match data.
 

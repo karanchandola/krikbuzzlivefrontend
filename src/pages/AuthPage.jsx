@@ -26,14 +26,14 @@ export function Auth({ mode }) {
     setError('')
     try {
       if (signup) {
-        await api.post('/users/signup', {
+        await api.post('/auth/signup', {
           username: values.username,
           email: values.email,
           password: values.password,
         })
       }
 
-      await api.post('/users/login', {
+      await api.post('/auth/login', {
         email: values.email,
         password: values.password,
       })

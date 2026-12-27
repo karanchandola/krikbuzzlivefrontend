@@ -1,3 +1,4 @@
+import { Bell, BellOff } from 'lucide-react'
 import {
   ballLabel,
   ballTone,
@@ -10,7 +11,7 @@ import {
   recentBalls,
 } from './match-data'
 
-export function Scoreboard({ match, balls, pulseKey }) {
+export function Scoreboard({ match, balls, pulseKey, wicketAlertsEnabled, onToggleWicketAlerts }) {
   const first = getTeam(match, 0)
   const second = getTeam(match, 1)
   const firstInnings = getTeamInnings(match, first)
@@ -37,7 +38,19 @@ export function Scoreboard({ match, balls, pulseKey }) {
     <section className="scoreboard-card">
       <div className="scoreboard-meta">
         <span className="score-match-label">{match.title || match.series || match.tournament || match.venue || 'MATCH CENTER'}</span>
-        <span className="score-live"><i /> {match.status || 'LIVE'} <span className="score-divider">·</span> {match.format || match.overs || 'T20'}</span>
+        <div className="score-meta-actions">
+          <span className="score-live"><i /> {match.status || 'LIVE'} <span className="score-divider">·</span> {match.format || match.overs || 'T20'}</span>
+          <button
+            aria-label={wicketAlertsEnabled ? 'Turn off wicket alerts' : 'Enable wicket alerts'}
+            aria-pressed={wicketAlertsEnabled}
+            className={`wicket-alert-toggle${wicketAlertsEnabled ? ' is-enabled' : ''}`}
+            onClick={onToggleWicketAlerts}
+            title={wicketAlertsEnabled ? 'Wicket alerts enabled on this device' : 'Enable wicket alerts on this device'}
+            type="button"
+          >
+            {wicketAlertsEnabled ? <Bell size={12} /> : <BellOff size={12} />}
+          </button>
+        </div>
       </div>
       <div className="score-teams">
         <div className="score-team">

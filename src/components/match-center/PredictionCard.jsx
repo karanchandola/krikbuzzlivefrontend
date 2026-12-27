@@ -23,7 +23,10 @@ export function PredictionCard({ match, saving, locked, onPredict, error, onLogi
       </div>
       {open ? (
         selected ? (
-          <div className="prediction-locked"><span className="locked-check"><Check size={17} /></span><span><b>Call locked in: {selected} runs</b><small>Over {currentOver} · Good luck out there.</small></span><Sparkles className="locked-sparkle" size={18} /></div>
+          <>
+            <div className="prediction-locked"><span className="locked-check"><Check size={17} /></span><span><b>Call locked in: {selected} runs</b><small>Over {currentOver} · Good luck out there.</small></span><Sparkles className="locked-sparkle" size={18} /></div>
+            {error && <p className="inline-error" role="status">{error}</p>}
+          </>
         ) : (
           <>
             <div className="prediction-options">{buckets.map((bucket) => (

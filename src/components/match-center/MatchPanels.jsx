@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Crown, LockKeyhole, MessageCircle, Radio, Send, Sparkles, Target, Trophy } from 'lucide-react'
 import { Button } from '../ui/button'
-import { ballLabel, ballTone, chatAuthorName, commentaryText } from './match-data'
+import { ballLabel, ballPosition, ballTone, chatAuthorName, commentaryText, sortCommentaryNewestFirst } from './match-data'
 
 export function TabButton({ active, children, onClick, icon: Icon }) {
   return <button className={`workspace-tab${active ? ' is-active' : ''}`} onClick={onClick} type="button">{Icon && <Icon size={15} />}<span>{children}</span></button>
@@ -17,13 +17,14 @@ export function CommentaryPanel({ balls, loading, error }) {
       {loading && !balls.length && <div className="panel-loading"><span className="loading-spinner" /> Loading ball-by-ball…</div>}
       {error && <div className="panel-inline-error" role="alert">{error}</div>}
       {!loading && !balls.length && !error && <div className="panel-empty"><Radio size={20} /><b>Waiting for the first ball</b><span>Commentary will appear as the match unfolds.</span></div>}
-      {[...balls].reverse().map((ball, index) => {
+      {sortCommentaryNewestFirst(balls).map((ball, index) => {
         const label = ballLabel(ball)
         const commentary = commentaryText(ball)
+        const position = ballPosition(ball)
         return (
           <article className="commentary-item" key={ball._id || ball.id || `${ball.over}-${ball.ball}-${index}`}>
             <span className={`commentary-badge ${ballTone(label)}`}>{label}</span>
-            <div className="commentary-copy"><div className="commentary-meta"><b>{ball.over != null ? `OVER ${ball.over}` : 'LIVE UPDATE'}</b><span>{ball.time || ball.createdAt ? new Date(ball.time || ball.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span></div><p>{commentary}</p></div>
+            <div className="commentary-copy"><div className="commentary-meta"><b>{position || 'LIVE UPDATE'}</b><span>{ball.time || ball.createdAt ? new Date(ball.time || ball.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span></div><p>{commentary}</p></div>
           </article>
         )
       })}

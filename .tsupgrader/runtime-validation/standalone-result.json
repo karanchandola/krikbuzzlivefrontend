@@ -1,14 +1,14 @@
 {
   "planHash": "e6a9574c77ce41a36464d97b816eaa8dfe2e77b85ba0177fa9cfe09e39b1f500",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-26T10:14:13.8705483Z",
+  "recordedAtUtc": "2026-12-27T10:29:59.2351918Z",
   "retryCount": 0,
   "resetBaseline": false,
   "complete": true,
   "result": {
     "setupSucceeded": false,
-    "setupDurationMs": 3510,
-    "setupFailureOutput": "setup step 0 \u0027npm\u0027 failed (exit=-4048, timedOut=False)\r\nnpm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\nnpm error code EPERM\r\nnpm error syscall unlink\r\nnpm error path D:\\accioproject\\krikbuzzlivefrontend\\node_modules\\lightningcss-win32-x64-msvc\\lightningcss.win32-x64-msvc.node\r\nnpm error errno -4048\r\nnpm error [Error: EPERM: operation not permitted, unlink \u0027D:\\accioproject\\krikbuzzlivefrontend\\node_modules\\lightningcss-win32-x64-msvc\\lightningcss.win32-x64-msvc.node\u0027] {\r\nnpm error   errno: -4048,\r\nnpm error   code: \u0027EPERM\u0027,\r\nnpm error   syscall: \u0027unlink\u0027,\r\nnpm error   path: \u0027D:\\\\accioproject\\\\krikbuzzlivefrontend\\\\node_modules\\\\lightningcss-win32-x64-msvc\\\\lightningcss.win32-x64-msvc.node\u0027\r\nnpm error }\r\nnpm error\r\nnpm error The operation was rejected by your operating system.\r\nnpm error It\u0027s possible that the file was already in use (by a text editor or antivirus), or that you lack permissions to access it.\r\nnpm error\r\nnpm error If you believe this might be a permissions issue, please double-check the permissions of the file and its containing directories, or try running the command again as root/Administrator.\r\nnpm error A complete log of this run can be found in: C:\\Users\\chand\\AppData\\Local\\copilot\\sandbox\\packages\\npm\\_logs\\2026-12-26T10_14_10_838Z-debug-0.log\r\n",
+    "setupDurationMs": 3566,
+    "setupFailureOutput": "setup step 0 \u0027npm\u0027 failed (exit=-4048, timedOut=False)\r\nnpm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\nnpm error code EPERM\r\nnpm error syscall unlink\r\nnpm error path D:\\accioproject\\krikbuzzlivefrontend\\node_modules\\lightningcss-win32-x64-msvc\\lightningcss.win32-x64-msvc.node\r\nnpm error errno -4048\r\nnpm error [Error: EPERM: operation not permitted, unlink \u0027D:\\accioproject\\krikbuzzlivefrontend\\node_modules\\lightningcss-win32-x64-msvc\\lightningcss.win32-x64-msvc.node\u0027] {\r\nnpm error   errno: -4048,\r\nnpm error   code: \u0027EPERM\u0027,\r\nnpm error   syscall: \u0027unlink\u0027,\r\nnpm error   path: \u0027D:\\\\accioproject\\\\krikbuzzlivefrontend\\\\node_modules\\\\lightningcss-win32-x64-msvc\\\\lightningcss.win32-x64-msvc.node\u0027\r\nnpm error }\r\nnpm error\r\nnpm error The operation was rejected by your operating system.\r\nnpm error It\u0027s possible that the file was already in use (by a text editor or antivirus), or that you lack permissions to access it.\r\nnpm error\r\nnpm error If you believe this might be a permissions issue, please double-check the permissions of the file and its containing directories, or try running the command again as root/Administrator.\r\nnpm error A complete log of this run can be found in: C:\\Users\\chand\\AppData\\Local\\copilot\\sandbox\\packages\\npm\\_logs\\2026-12-27T10_29_56_083Z-debug-0.log\r\n",
     "assertions": [],
     "executions": [
       {
@@ -27,7 +27,7 @@
         "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
         "packageManagerVersion": "11.17.0",
         "cleanup": {
-          "RootProcessId": 24924,
+          "RootProcessId": 28056,
           "Completed": true,
           "ProcessesObserved": 5,
           "ProcessesTerminated": 0,

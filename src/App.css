@@ -816,6 +816,38 @@
   gap: 8px;
 }
 
+.score-meta-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.wicket-alert-toggle {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e5ece4;
+  border-radius: 8px;
+  background: #f8faf7;
+  color: #78877b;
+  cursor: pointer;
+}
+
+.wicket-alert-toggle:hover,
+.wicket-alert-toggle.is-enabled {
+  border-color: #cfe4d1;
+  background: #edf7ed;
+  color: #31764a;
+}
+
+.wicket-alert-toggle:focus-visible {
+  outline: 2px solid #65a775;
+  outline-offset: 2px;
+}
+
 .score-match-label {
   overflow: hidden;
   color: #86948a;
@@ -1302,7 +1334,7 @@
 }
 
 .commentary-list {
-  max-height: 510px;
+  max-height: 360px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1419,7 +1451,7 @@
 
 .chat-panel {
   display: flex;
-  height: 400px;
+  height: 360px;
   flex-direction: column;
 }
 
@@ -1583,6 +1615,13 @@
   letter-spacing: 0.65px;
 }
 
+.leaderboard-list,
+.picks-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .leader-row {
   display: grid;
   min-height: 51px;
@@ -1642,11 +1681,6 @@
 .leader-points small {
   display: inline;
   margin-left: 3px;
-}
-
-.picks-list {
-  max-height: 470px;
-  overflow-y: auto;
 }
 
 .pick-row {
@@ -1772,6 +1806,167 @@
   font-size: 11px;
   font-weight: 700;
   animation: toastIn 240ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.match-insights {
+  display: grid;
+  width: min(100% - 40px, 1120px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+  gap: 13px;
+  margin: 0 auto 18px;
+}
+
+.insights-summary,
+.insights-ask {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e2e9e1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgb(22 53 33 / 3%);
+}
+
+.insights-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.insights-heading > span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: #eff6ee;
+  color: #398052;
+}
+
+.insights-heading p {
+  margin: 0 0 3px;
+  color: #829084;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .1em;
+}
+
+.insights-heading h2 {
+  margin: 0;
+  color: #314538;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.innings-summary + .innings-summary {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #edf1ec;
+}
+
+.innings-summary h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: #375341;
+  font-size: 10px;
+}
+
+.innings-summary h3 small {
+  color: #8d9a8f;
+  font-size: 8px;
+  font-weight: 550;
+}
+
+.innings-summary p,
+.ask-description,
+.insights-empty {
+  margin: 0;
+  color: #6e7c71;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.innings-summary ul {
+  display: grid;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.innings-summary li {
+  position: relative;
+  padding-left: 13px;
+  color: #4f6254;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.innings-summary li::before {
+  position: absolute;
+  top: 5px;
+  left: 1px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #45a263;
+  content: '';
+}
+
+.ask-description {
+  margin-bottom: 12px;
+}
+
+.ask-form {
+  display: flex;
+  gap: 7px;
+}
+
+.ask-form input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid #e0e8df;
+  border-radius: 9px;
+  outline: 0;
+  background: #fbfcfa;
+  color: #314538;
+  font: inherit;
+  font-size: 10px;
+}
+
+.ask-form input:focus {
+  border-color: #8ebc98;
+  box-shadow: 0 0 0 3px rgb(65 151 87 / 10%);
+}
+
+.ask-form button {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+}
+
+.ask-answer,
+.ask-error {
+  margin: 11px 0 0;
+  padding: 10px 11px;
+  border-radius: 9px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.ask-answer {
+  background: #f0f7ef;
+  color: #365b3d;
+}
+
+.ask-error {
+  background: #fff4f1;
+  color: #a64c3c;
 }
 
 .match-footer {
@@ -2179,6 +2374,10 @@
     grid-template-columns: 1fr;
   }
 
+  .match-insights {
+    grid-template-columns: 1fr;
+  }
+
   .workspace-column {
     display: none;
   }
@@ -2437,6 +2636,16 @@
     font-size: 7px;
   }
 
+  .score-meta-actions {
+    gap: 4px;
+  }
+
+  .wicket-alert-toggle {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+
   .score-teams {
     padding: 8px 0 7px;
   }
@@ -2600,6 +2809,18 @@
     width: calc(100% - 30px);
     margin-top: 0;
     padding-bottom: 16px;
+  }
+
+  .match-insights {
+    width: calc(100% - 20px);
+    gap: 9px;
+    margin-bottom: 13px;
+  }
+
+  .insights-summary,
+  .insights-ask {
+    padding: 13px;
+    border-radius: 12px;
   }
 
   .profile-page {
