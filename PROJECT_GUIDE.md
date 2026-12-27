@@ -76,7 +76,7 @@ The browser connects to `/ws?matchId=<id>&since=<last-seq>`. `src/lib/websocket.
 For each `ball` event, the client:
 
 1. Merges the ball by `seq` so replayed or duplicate events do not duplicate commentary.
-2. Updates the current innings score when the event carries score state.
+2. Applies the ball's score snapshot to the current innings, including during initial REST catch-up when match metadata may lag behind the ball feed.
 3. Updates the recent-ball display and wicket/boundary feedback.
 4. Advances the reconnect cursor.
 
@@ -86,7 +86,7 @@ The server must provide monotonic sequence numbers and compute score totals/lega
 
 ## 6. Feature behavior and boundaries
 
-- **Predictions:** the client displays the backend's open over and submits one chosen bucket. The backend owns the race-safe lock and scoring (10 points exact, 3 points adjacent); the page refreshes prediction/leaderboard data after relevant events.
+- **Predictions:** while an over is underway, the client targets the following over, deriving the next target from legal balls played and reconciling it with the backend's `openOver`. It submits that same target with the chosen bucket. At an exact over boundary the upcoming over remains the target until its first legal ball; the target advances after play begins. The backend owns the race-safe lock and scoring (10 points exact, 3 points adjacent); the page refreshes prediction/leaderboard data after relevant events.
 - **Chat:** guests are prompted to sign in; chat history is requested only for authenticated users. The backend owns the 5-per-10-second limit and AI moderation. The client displays errors returned by the API.
 - **Ask the Match:** typed or supported browser speech-recognition questions are sent to `/ask`. Voice input uses `en-IN` and asks immediately after a recognized phrase. Microphone/speech support depends on browser and permission.
 - **Commentary and summaries:** the client renders ball commentary and innings summaries delivered by the backend. It does not generate AI output locally.
@@ -156,6 +156,7 @@ krikbuzzlivefrontend/
 │       ├── store.js                     # Redux store
 │       └── themeSlice.js                # Theme preference state
 ├── vite.config.js                       # Dev server, API/WebSocket proxies, aliases
+├── vercel.json                          # Deep-link rewrites for React routes on Vercel
 ├── README.md                            # Project intro and quick start
 └── PROJECT_GUIDE.md                     # Routes, flows, configuration and this tree
 ```

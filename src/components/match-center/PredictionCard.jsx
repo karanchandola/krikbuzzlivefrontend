@@ -1,12 +1,12 @@
 import { useSelector } from 'react-redux'
 import { Check, CircleDot, LockKeyhole, Sparkles, Target } from 'lucide-react'
-import { isPredictionOpen, overNumber } from './match-data'
+import { isPredictionOpen, predictionOverNumber } from './match-data'
 
 export function PredictionCard({ match, saving, locked, onPredict, error, onLogin }) {
   const isAuthenticated = useSelector((state) => state.auth.isAuthenticated)
   const open = isPredictionOpen(match)
-  const currentOver = overNumber(match)
-  const title = match.openOver?.title || match.openOver?.label || `Predict over ${currentOver} runs`
+  const targetOver = predictionOverNumber(match)
+  const title = `Predict over ${targetOver} runs`
   const selected = locked?.bucket || (typeof locked?.prediction === 'string' ? locked.prediction : locked?.prediction?.bucket) || match.myPrediction?.bucket
   const buckets = [
     { id: '0-5', label: '0–5', detail: 'A steady over' },
@@ -24,7 +24,7 @@ export function PredictionCard({ match, saving, locked, onPredict, error, onLogi
       {open ? (
         selected ? (
           <>
-            <div className="prediction-locked"><span className="locked-check"><Check size={17} /></span><span><b>Call locked in: {selected} runs</b><small>Over {currentOver} · Good luck out there.</small></span><Sparkles className="locked-sparkle" size={18} /></div>
+            <div className="prediction-locked"><span className="locked-check"><Check size={17} /></span><span><b>Call locked in: {selected} runs</b><small>Over {targetOver} · Good luck out there.</small></span><Sparkles className="locked-sparkle" size={18} /></div>
             {error && <p className="inline-error" role="status">{error}</p>}
           </>
         ) : (
@@ -39,7 +39,7 @@ export function PredictionCard({ match, saving, locked, onPredict, error, onLogi
           </>
         )
       ) : (
-        <div className="prediction-wait"><span className="wait-ball"><CircleDot size={17} /></span><span><b>{match.status === 'COMPLETED' ? 'That’s the over.' : `Scoring over ${currentOver - 1}…`}</b><small>Next prediction opens at the start of the next over.</small></span><span className="wait-indicator">WAITING</span></div>
+        <div className="prediction-wait"><span className="wait-ball"><CircleDot size={17} /></span><span><b>{match.status === 'COMPLETED' ? 'That’s the over.' : `Scoring over ${targetOver - 1}…`}</b><small>Next prediction opens at the start of the next over.</small></span><span className="wait-indicator">WAITING</span></div>
       )}
       {!isAuthenticated && open && !selected && (
         <button className="prediction-login-overlay" onClick={onLogin} type="button" aria-label="Log in to make a prediction" />

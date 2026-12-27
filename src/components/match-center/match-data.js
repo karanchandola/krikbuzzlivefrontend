@@ -263,6 +263,16 @@ export function overNumber(match) {
   return openOver?.over ?? openOver?.number ?? match?.currentOver ?? 1
 }
 
+export function predictionOverNumber(match) {
+  const openOver = Number(overNumber(match))
+  const legalBalls = Number(getCurrentInnings(match)?.legalBalls)
+  const nextOver = Number.isInteger(legalBalls) && legalBalls > 0
+    ? Math.floor((legalBalls - 1) / 6) + 2
+    : 1
+
+  return Number.isFinite(openOver) ? Math.max(openOver, nextOver) : nextOver
+}
+
 export function predictionForOver(prediction, currentOver) {
   if (!prediction) return null
 

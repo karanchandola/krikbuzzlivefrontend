@@ -17,6 +17,8 @@ npm run dev
 Open `http://localhost:5173`. The Vite development proxy forwards `/api` and `/ws` to the local backend. Set `VITE_API_PROXY_TARGET` or `VITE_WS_PROXY_TARGET` in `.env` if those services use different addresses. `VITE_API_BASE_URL` defaults to `/api`.
 If `.env` already exists, preserve it and update only the values you need.
 
+`vercel.json` rewrites the React page routes to `index.html`, so direct links and browser refreshes work on Vercel.
+
 For a directly hosted API, set `VITE_API_BASE_URL` to its API base URL and configure `VITE_WS_URL` to its WebSocket endpoint, for example `wss://example.test/ws`. The API must allow the frontend origin when cookie credentials are used.
 
 See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for every browser/API route, data flow, configuration variable, and a source-tree guide.

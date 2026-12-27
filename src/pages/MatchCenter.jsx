@@ -16,8 +16,8 @@ import {
   mergeBallUpdates,
   mergeChatMessages,
   mobileTabs,
-  overNumber,
   predictionForOver,
+  predictionOverNumber,
   toList,
   updateBallCommentary,
 } from '../components/match-center/match-data'
@@ -110,7 +110,14 @@ export function MatchCenter() {
       }
 
       previousScore.current = signature
-      setMatch(nextMatch)
+      setMatch((current) => {
+        const currentSeq = Number(current?.lastSeq) || 0
+        const nextSeq = Number(nextMatch.lastSeq) || 0
+        if (current && nextSeq < currentSeq) {
+          return { ...nextMatch, lastSeq: currentSeq, innings: current.innings }
+        }
+        return nextMatch
+      })
       setPanelErrors((current) => ({ ...current, match: '' }))
       return nextMatch
     } catch (error) {
@@ -128,8 +135,10 @@ export function MatchCenter() {
       if (response.headers['x-offline-cache'] === 'hit') setIsOffline(true)
       const payload = unwrap(response)
       const updates = toList(payload, ['balls', 'deliveries', 'commentary'])
-      setBalls((current) => mergeBallUpdates(current, updates))
-      for (const ball of updates) {
+      const orderedUpdates = [...updates].sort((left, right) => (Number(left.seq) || 0) - (Number(right.seq) || 0))
+      setBalls((current) => mergeBallUpdates(current, orderedUpdates))
+      setMatch((current) => orderedUpdates.reduce((latestMatch, ball) => applyBallScore(latestMatch, ball), current))
+      for (const ball of orderedUpdates) {
         lastBallSeq.current = Math.max(lastBallSeq.current, Number(ball.seq) || 0)
       }
       setPanelErrors((current) => ({ ...current, balls: '' }))
@@ -395,19 +404,19 @@ export function MatchCenter() {
     showToast('Wicket alerts enabled on this device while the match is open.')
   }
 
-  const currentOver = overNumber(match)
+  const targetOver = predictionOverNumber(match)
   useEffect(() => {
     const savedPrediction = picks.find((pick) => {
       const predictionOver = pick.overNumber ?? pick.over ?? pick.prediction?.overNumber ?? pick.prediction?.over
-      return predictionOver != null && Number(predictionOver) === Number(currentOver)
+      return predictionOver != null && Number(predictionOver) === Number(targetOver)
     })
 
     if (savedPrediction) setLockedPrediction(savedPrediction)
-  }, [picks, currentOver])
+  }, [picks, targetOver])
 
   const locked = useMemo(
-    () => predictionForOver(lockedPrediction, currentOver) || predictionForOver(match?.myPrediction, currentOver),
-    [lockedPrediction, match, currentOver],
+    () => predictionForOver(lockedPrediction, targetOver) || predictionForOver(match?.myPrediction, targetOver),
+    [lockedPrediction, match, targetOver],
   )
   const loginToMatch = () => navigate('/login', { state: { from: location.pathname } })
 
@@ -417,7 +426,7 @@ export function MatchCenter() {
     setPredictionError('')
     setSavingPrediction(true)
     try {
-      const submittedOver = overNumber(match)
+      const submittedOver = predictionOverNumber(match)
       const innings = getCurrentInnings(match)
       const payload = unwrap(await api.post(`/matches/${matchId}/predictions`, {
         innings: innings.number,
@@ -441,7 +450,7 @@ export function MatchCenter() {
         if (existing) {
           const prediction = {
             ...existing,
-            over: existing.over ?? existing.overNumber ?? overNumber(match),
+            over: existing.over ?? existing.overNumber ?? predictionOverNumber(match),
           }
           setLockedPrediction(prediction)
           setPicks((current) => [prediction, ...current])
