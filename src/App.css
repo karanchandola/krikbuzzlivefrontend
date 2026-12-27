@@ -2286,6 +2286,83 @@
   margin: 14px 0;
 }
 
+.profile-settings-card,
+.profile-danger-card {
+  margin-top: 14px;
+  padding: 17px;
+  border: 1px solid #e2e9e1;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.profile-settings-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.profile-settings-heading .profile-stat-icon,
+.profile-danger-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  margin: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: #edf5e9;
+  color: #58804e;
+}
+
+.profile-settings-heading h2 {
+  margin: 0;
+  color: #294432;
+  font-size: 13px;
+}
+
+.profile-settings-heading p {
+  margin: 4px 0 0;
+  color: #839087;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.profile-password-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.profile-password-form > button,
+.profile-delete-button {
+  min-height: 38px;
+}
+
+.profile-success {
+  margin: 0;
+  color: #287544;
+  font-size: 11px;
+}
+
+.profile-danger-card {
+  border-color: #f0d7d2;
+  background: #fffdfc;
+}
+
+.profile-danger-icon {
+  background: #fff0ed;
+  color: #b44c40;
+}
+
+.profile-danger-card > .form-field {
+  margin-top: 16px;
+}
+
+.profile-delete-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
 .profile-stat {
   display: flex;
   min-height: 133px;
@@ -2338,6 +2415,157 @@
   color: #68766d !important;
   font-size: 10px !important;
   font-weight: 650 !important;
+}
+
+.admin-page {
+  max-width: 900px;
+  padding-top: 48px;
+  padding-bottom: 40px;
+}
+
+.admin-page-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 18px;
+}
+
+.admin-page-heading > div:nth-child(2) {
+  flex: 1;
+}
+
+.admin-heading-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #d6e8d8;
+  border-radius: 14px;
+  background: #e9f4e9;
+  color: #478052;
+}
+
+.admin-page-heading .eyebrow {
+  margin: 0 0 4px;
+}
+
+.admin-page-heading h1 {
+  margin: 0;
+  color: #294432;
+  font-size: 22px;
+}
+
+.admin-page-heading p:last-child {
+  margin: 5px 0 0;
+  color: #839087;
+  font-size: 11px;
+}
+
+.admin-matches-card,
+.admin-last-ball {
+  padding: 17px;
+  border: 1px solid #e2e9e1;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.admin-section-heading,
+.admin-match-row,
+.admin-match-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-section-heading {
+  margin-bottom: 12px;
+  color: #478052;
+}
+
+.admin-section-heading h2,
+.admin-last-ball h2 {
+  margin: 3px 0 0;
+  color: #294432;
+  font-size: 15px;
+}
+
+.admin-match-row {
+  padding: 14px 0;
+  border-top: 1px solid #edf1ed;
+}
+
+.admin-match-details {
+  min-width: 0;
+}
+
+.admin-match-details h3 {
+  margin: 6px 0 4px;
+  color: #294432;
+  font-size: 13px;
+}
+
+.admin-match-details p,
+.admin-last-ball p {
+  margin: 0;
+  color: #839087;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-match-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.admin-match-actions > a {
+  color: #287544;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.admin-demo-only,
+.admin-state {
+  color: #839087;
+  font-size: 10px;
+}
+
+.admin-state {
+  display: flex;
+  min-height: 90px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.admin-last-ball {
+  margin-top: 13px;
+}
+
+.admin-last-ball p {
+  margin-top: 7px;
+}
+
+.admin-access-denied {
+  max-width: 650px;
+  padding-top: 60px;
+}
+
+.admin-access-denied h1 {
+  color: #294432;
+  font-size: 21px;
+}
+
+.admin-access-denied p {
+  color: #758178;
+  font-size: 12px;
+}
+
+.admin-access-denied a {
+  color: #287544;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 @keyframes livePulse {
@@ -2848,6 +3076,19 @@
 
   .profile-page {
     padding-top: 39px;
+  }
+
+  .admin-page {
+    padding-top: 30px;
+  }
+
+  .admin-match-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-match-actions {
+    justify-content: flex-start;
   }
 
   .auth-page {

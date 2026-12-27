@@ -30,6 +30,7 @@ To view backend of this project visit (https://github.com/karanchandola/krikbuzz
 - WebSocket updates with sequence-based reconnect and REST catch-up.
 - Prediction, chat, leaderboard, AI question, and innings-summary panels.
 - Cookie-compatible authentication and bearer tokens returned by the API (kept in tab-scoped session storage).
+- Profile password changes and account deletion, plus an admin-only match dashboard and demo simulator control.
 - Device wicket alerts, voice questions where browser speech recognition is available, and an installable PWA shell with cached public match scorecard data for offline viewing.
 
 The backend owns score calculation, auth and role enforcement, prediction locking/scoring, chat rate limits/moderation, AI grounding, persistence, simulation, and WebSocket replay/fan-out.

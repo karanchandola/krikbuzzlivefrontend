@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { LogOut, UserRound } from 'lucide-react'
 import { api, clearAccessToken, getErrorMessage } from '../lib/api'
+import { isAdmin } from '../lib/permissions'
 import { logout } from '../store/authSlice'
 
 export function Navbar() {
@@ -39,7 +40,11 @@ export function Navbar() {
               {points != null && <span className="points-chip"><span>⚡</span> {points} <small>pts</small></span>}
               <details className="user-menu">
                 <summary><span className="user-avatar">{String(name).slice(0, 1).toUpperCase()}</span><span className="user-menu-name">{name}</span></summary>
-                <div className="user-menu-popover"><Link to="/profile"><UserRound size={15} /> Your profile</Link><button type="button" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
+                <div className="user-menu-popover">
+                  <Link to="/profile"><UserRound size={15} /> Your profile</Link>
+                  {isAdmin(user) && <Link to="/admin">Admin dashboard</Link>}
+                  <button type="button" onClick={signOut}><LogOut size={15} /> Sign out</button>
+                </div>
               </details>
             </>
           ) : (

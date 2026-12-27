@@ -38,8 +38,9 @@ The PWA service worker requires HTTPS in deployment; browsers also allow it on `
 | `/` | Match lobby | Loads `GET /matches`, highlights the first live match (or first available fixture), and links to a match centre. |
 | `/match/:matchId` | Match centre | Loads match and ball state, connects to `/ws`, and exposes commentary, predictions, chat, leaderboard, and Ask the Match. |
 | `/login` | Sign in | Posts email/password to `/auth/login`, stores a returned token, loads the user if needed, and returns the visitor to the originally requested page. |
-| `/signup` | Create account | Posts `{ name, email, password }` to `/auth/signup`, then signs in through `/auth/login`. |
-| `/profile` | Profile | Requires an authenticated Redux session; shows available user points/stats and sends logout to `/auth/logout`. |
+| `/signup` | Create account | Posts `{ username, email, password }` to `/auth/signup`, then signs in through `/auth/login`. |
+| `/profile` | Profile and account settings | Requires authentication; supports password changes, confirmed account deletion, and logout. |
+| `/admin` | Admin dashboard | Requires authentication and `user.role === "admin"`; shows match details and the admin-only demo simulator action. The API also enforces admin role for simulation. |
 
 Unknown paths redirect to `/`. Protected pages return to the originally requested path after sign-in.
 
@@ -60,12 +61,13 @@ Unknown paths redirect to `/`. Protected pages return to the originally requeste
 | `POST /matches/:matchId/chat` | Send chat | Sends `{ text }`. The server enforces rate limits and moderation; the UI shows returned errors (including rate-limit/moderation errors). |
 | `POST /matches/:matchId/ask` | Ask the Match | Sends `{ question }` and displays the backend's `{ answer }`, including a refusal when stored data cannot answer. The UI does not calculate or invent statistics. |
 | `GET /auth/current-user` | Session bootstrap | Restores the signed-in user on app load; a `401` means no active session. |
-| `POST /auth/signup` | Sign-up | Sends `{ name, email, password }`. |
+| `POST /auth/signup` | Sign-up | Sends `{ username, email, password }`. |
 | `POST /auth/login` | Sign-in | Sends `{ email, password }`; a returned `{ token, user }` is accepted. |
 | `POST /auth/refresh-token` | Session refresh | Attempted by the Axios client after an eligible `401`; a refreshed token is stored when returned. |
 | `POST /auth/logout` | Navbar and profile logout | Ends the backend session and clears the tab-scoped token on success. |
-
-`POST /matches/:matchId/simulate` is an admin-only backend operation and is intentionally not exposed as a fan-facing control in this frontend.
+| `POST /auth/reset-password` | Profile security settings | Sends `{ email, oldPassword, newPassword }` to change the signed-in user's password. |
+| `DELETE /auth/delete-account` | Profile danger zone | Deletes the authenticated account; the UI requires the user to type `DELETE` first and clears local auth state on success. |
+| `POST /matches/:matchId/simulate` | Admin dashboard | Admin-only; the current backend supports `demo` and adds one simulator delivery. The UI refreshes match details after a successful request. |
 
 The API client accepts direct JSON and a response body wrapped in `data`. Failed requests are surfaced in page/panel error states rather than replaced with sample match data.
 
@@ -87,6 +89,8 @@ The server must provide monotonic sequence numbers and compute score totals/lega
 ## 6. Feature behavior and boundaries
 
 - **Predictions:** while an over is underway, the client targets the following over, deriving the next target from legal balls played and reconciling it with the backend's `openOver`. It submits that same target with the chosen bucket. At an exact over boundary the upcoming over remains the target until its first legal ball; the target advances after play begins. The backend owns the race-safe lock and scoring (10 points exact, 3 points adjacent); the page refreshes prediction/leaderboard data after relevant events.
+- **Account settings:** the profile calls the documented password-reset and account-deletion routes. Account deletion requires the user to type `DELETE`; the frontend clears Redux state and the tab-scoped token after the server confirms deletion.
+- **Admin:** `/admin` is displayed only when the current-user response has `role: "admin"`. The match list is read-only; the demo button calls the backend's JWT- and role-protected simulation route. Hiding the route is only a UX guard—the backend remains the authorization boundary.
 - **Chat:** guests are prompted to sign in; chat history is requested only for authenticated users. The backend owns the 5-per-10-second limit and AI moderation. The client displays errors returned by the API.
 - **Ask the Match:** typed or supported browser speech-recognition questions are sent to `/ask`. Voice input uses `en-IN` and asks immediately after a recognized phrase. Microphone/speech support depends on browser and permission.
 - **Commentary and summaries:** the client renders ball commentary and innings summaries delivered by the backend. It does not generate AI output locally.
@@ -144,10 +148,13 @@ krikbuzzlivefrontend/
 │   │   ├── api.js                       # Axios, token/cookie auth, refresh and errors
 │   │   ├── api.test.js                  # Bearer header and sign-out token tests
 │   │   ├── auth.js                      # Current-user/session lookup
+│   │   ├── permissions.js               # Frontend admin-role display guard
+│   │   ├── permissions.test.js          # Admin-role guard test
 │   │   ├── utils.js                     # Shared class-name helper export
 │   │   └── websocket.js                 # WebSocket URL and retry timing
 │   ├── pages/
 │   │   ├── AuthPage.jsx                 # Sign-in and sign-up forms
+│   │   ├── AdminPage.jsx                # Admin match details and demo simulator control
 │   │   ├── MatchCenter.jsx              # Live match data orchestration and page layout
 │   │   ├── MatchLobby.jsx                # Match list and featured fixture
 │   │   └── ProfilePage.jsx              # User profile and logout
@@ -163,7 +170,7 @@ krikbuzzlivefrontend/
 
 ## 8. Validation and known limits
 
-- `npm test` runs the Vitest tests in `src/lib/api.test.js`.
+- `npm test` runs the Vitest tests, including the admin-role guard in `src/lib/permissions.test.js`.
 - `npm run build` creates the production bundle.
 - The repository-wide `npm run lint` currently reports four existing issues in `src/components/ui/toast.jsx` (an unused React import and three Fast Refresh export warnings). The changed files were linted separately.
 - This frontend repository does not prove backend load capacity, Redis fan-out, admin authorization, AI safety, data persistence, or the backend's 50-client latency. Those need backend/integration/load tests.
